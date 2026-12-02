@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "allow_edit": true,
+  "plugins": [],
+  "columns": 3,
+  "panes": [
+    {
+      "title": "현재 알림",
+      "width": 1,
+      "row": {
+        "3": 1
+      },
+      "col": {
+        "3": 1
+      },
+      "col_width": 1,
+      "widgets": [
+        {
+          "type": "indicator",
+          "settings": {
+            "title": "알림 상태",
+            "value": "var c = datasources[\"alert\"][\"m2m:cin\"][\"con\"];\nreturn c.state == \"active\";",
+            "on_text": "확인 필요",
+            "off_text": "알림 없음 / 확인됨"
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "소리 · 장소",
+            "size": "regular",
+            "value": "var c = datasources[\"alert\"][\"m2m:cin\"][\"con\"];\nif (c.state == \"none\") return \"-\";\nreturn c.label + \" · \" + c.room_ko;",
+            "sparkline": false,
+            "animate": true,
+            "units": ""
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "중요도 · 경보 단계",
+            "size": "regular",
+            "value": "var c = datasources[\"alert\"][\"m2m:cin\"][\"con\"];\nif (c.state == \"none\") return \"-\";\nreturn c.level_ko + \" · \" + c.stage + \"단계\";",
+            "sparkline": false,
+            "animate": true,
+            "units": ""
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "상태",
+            "size": "regular",
+            "value": "var c = datasources[\"alert\"][\"m2m:cin\"][\"con\"];\nreturn {none:\"대기\", active:\"알림 중\", acked:\"확인됨 \" + (c.acked_time || \"\").slice(-8)}[c.state];",
+            "sparkline": false,
+            "animate": true,
+            "units": ""
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "발생 시각",
+            "size": "regular",
+            "value": "var c = datasources[\"alert\"][\"m2m:cin\"][\"con\"];\nreturn (c.time || \"\").slice(-8);",
+            "sparkline": false,
+            "animate": true,
+            "units": ""
+          }
+        }
+      ]
+    },
+    {
+      "title": "마지막으로 인식한 소리",
+      "width": 1,
+      "row": {
+        "3": 1
+      },
+      "col": {
+        "3": 2
+      },
+      "col_width": 1,
+      "widgets": [
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "소리",
+            "size": "regular",
+            "value": "var c = datasources[\"sound\"][\"m2m:cin\"][\"con\"];\nreturn c.label + \" (\" + c.sound + \")\";",
+            "sparkline": false,
+            "animate": true,
+            "units": ""
+          }
+        },
+        {
+          "type": "gauge",
+          "settings": {
+            "title": "신뢰도",
+            "value": "var c = datasources[\"sound\"][\"m2m:cin\"][\"con\"];\nreturn Math.round(c.score*100);",
+            "units": "%",
+            "min_value": 0,
+            "max_value": 100
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "표시할 방",
+            "size": "regular",
+            "value": "var c = datasources[\"sound\"][\"m2m:cin\"][\"con\"];\nreturn {entrance:\"현관\", living:\"거실\", kitchen:\"주방\", bedroom:\"침실\", all:\"집 전체\"}[c.room] || c.room;",
+            "sparkline": false,
+            "animate": true,
+            "units": ""
+          }
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "시각",
+            "size": "regular",
+            "value": "var c = datasources[\"sound\"][\"m2m:cin\"][\"con\"];\nreturn (c.time || \"\").slice(-8);",
+            "sparkline": false,
+            "animate": true,
+            "units": ""
+          }
+        }
+      ]
+    },
+    {
+      "title": "누적 기록",
+      "width": 1,
+      "row": {
+        "3": 1
+      },
+      "col": {
+        "3": 3
+      },
+      "col_width": 1,
+      "widgets": [
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "미확인 알림 수",
+            "size": "big",
+            "value": "var c = datasources[\"stats\"][\"m2m:cin\"][\"con\"];\nreturn c.unacked;",
+            "sparkline": true,
+            "animate": true,
+            "units": "건"
+          }
+        },
+        {
+          "type": "html",
+          "settings": {
+            "html": "var c = datasources[\"stats\"][\"m2m:cin\"][\"con\"];\nvar names = {fire_alarm:\"화재경보\", glass_break:\"유리 깨짐\", doorbell:\"초인종\", knock:\"노크\", baby_cry:\"아기 울음\", phone:\"전화벨\", kettle:\"주전자\", microwave:\"전자레인지\", beep:\"가전 알림음\", water_tap:\"물 틀어둠\"};\nvar h = \"<table style='width:100%;font-size:14px'>\";\nfor (var k in names) {\n  var n = (c.counts && c.counts[k]) || 0;\n  h += \"<tr><td>\" + names[k] + \"</td><td style='width:55%'><div style='background:#ff9900;height:12px;width:\" + Math.min(n*10,100) + \"%'></div></td><td style='text-align:right'>\" + n + \"</td></tr>\";\n}\nreturn h + \"</table>\";",
+            "height": 5
+          }
+        }
+      ]
+    }
+  ],
+  "datasources": [
+    {
+      "name": "alert",
+      "type": "JSON",
+      "settings": {
+        "url": "http://127.0.0.1:7579/Mobius/SoundHome/alert/la",
+        "use_thingproxy": false,
+        "refresh": 1,
+        "method": "GET",
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json"
+          },
+          {
+            "name": "X-M2M-RI",
+            "value": "req-freeboard"
+          },
+          {
+            "name": "X-M2M-Origin",
+            "value": "SSoundHomeBoard"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sound",
+      "type": "JSON",
+      "settings": {
+        "url": "http://127.0.0.1:7579/Mobius/SoundHome/sound/la",
+        "use_thingproxy": false,
+        "refresh": 1,
+        "method": "GET",
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json"
+          },
+          {
+            "name": "X-M2M-RI",
+            "value": "req-freeboard"
+          },
+          {
+            "name": "X-M2M-Origin",
+            "value": "SSoundHomeBoard"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stats",
+      "type": "JSON",
+      "settings": {
+        "url": "http://127.0.0.1:7579/Mobius/SoundHome/stats/la",
+        "use_thingproxy": false,
+        "refresh": 1,
+        "method": "GET",
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json"
+          },
+          {
+            "name": "X-M2M-RI",
+            "value": "req-freeboard"
+          },
+          {
+            "name": "X-M2M-Origin",
+            "value": "SSoundHomeBoard"
+          }
+        ]
+      }
+    }
+  ]
+}
