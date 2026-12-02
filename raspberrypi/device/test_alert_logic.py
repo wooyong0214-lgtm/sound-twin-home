@@ -30,12 +30,21 @@ class AlertLogicTest(unittest.TestCase):
         self.assertEqual(self.rec.last("stats")["unacked"], 0)
 
     def test_important_needs_two_of_three(self):
-        self.assertEqual(self.logic.update_sound([("Doorbell", 0.8)], now=1), [])
+        self.assertEqual(self.logic.update_sound([("Doorbell", 0.6)], now=1), [])
         self.assertEqual(self.logic.update_sound([("Speech", 0.9)], now=2), [])
-        self.assertEqual(self.logic.update_sound([("Ding-dong", 0.7)], now=3), ["doorbell"])
+        self.assertEqual(self.logic.update_sound([("Ding-dong", 0.55)], now=3), ["doorbell"])
         a = self.rec.last("alert")
         self.assertEqual((a["state"], a["sound"], a["room"], a["level"]),
                          ("active", "doorbell", "entrance", "important"))
+
+    def test_single_strong_hit_fires(self):
+        # 노크처럼 짧은 소리: 한 번이라도 0.7 이상이면 바로 알림 (실제 녹음에서 0.74 로 한 번만 잡힌 경우)
+        self.assertEqual(self.logic.update_sound([("Knock", 0.74)], now=1), ["knock"])
+
+    def test_single_medium_hit_waits(self):
+        self.assertEqual(self.logic.update_sound([("Knock", 0.59)], now=1), [])
+        self.assertEqual(self.logic.update_sound([("Silence", 0.8)], now=2), [])
+        self.assertEqual(self.logic.update_sound([("Silence", 0.8)], now=3), [])
 
     def test_emergency_fires_once(self):
         self.assertEqual(self.logic.update_sound([("Fire alarm", 0.45)], now=1), ["fire_alarm"])
@@ -75,6 +84,15 @@ class AlertLogicTest(unittest.TestCase):
         self.logic.update_gesture("Open_Palm", now=2.5)
         self.assertFalse(self.logic.update_gesture("Thumb_Up", now=2.9))
         self.assertEqual(self.logic.active["state"], "active")
+
+    def test_counts_continue_from_saved(self):
+        rec = Recorder()
+        logic = AlertLogic(rec, counts={"knock": 4, "unknown_key": 9})
+        logic.start(now=0)
+        self.assertEqual(rec.last("stats")["counts"]["knock"], 4)
+        self.assertNotIn("unknown_key", rec.last("stats")["counts"])
+        logic.update_sound([("Knock", 0.9)], now=1)
+        self.assertEqual(rec.last("stats")["counts"]["knock"], 5)
 
     def test_escalation_only_for_emergency(self):
         self.logic.update_sound([("Fire alarm", 0.9)], now=0)

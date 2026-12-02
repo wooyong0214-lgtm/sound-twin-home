@@ -11,9 +11,12 @@ facial_recognition.py 를 바탕으로 다음을 바꿨다.
   python3 sound_alert.py --wav doorbell.wav   # 녹음 파일로 시험
   python3 sound_alert.py --simulate           # 콘솔에 소리 이름을 입력해 가짜 이벤트 발생
   python3 sound_alert.py --dry-run --simulate # Thyme 없이 전송 내용만 출력
+  python3 sound_alert.py --no-window          # 화면 없이 실행 (SSH)
+  python3 sound_alert.py --camera clip.mp4    # 녹화 영상으로 제스처 시험
 """
 
 import argparse
+import json
 import os
 import queue
 import sys
@@ -41,16 +44,23 @@ def parse_args():
     p.add_argument("--audio-model", default=os.path.join(HERE, "models", "yamnet.tflite"))
     p.add_argument("--gesture-model", default=os.path.join(HERE, "models", "gesture_recognizer.task"))
     p.add_argument("--mic-device", default=None, help="sounddevice 입력 장치 번호 또는 이름")
-    p.add_argument("--camera", type=int, default=0, help="cv2.VideoCapture 카메라 번호")
+    p.add_argument("--camera", default="0",
+                   help="cv2.VideoCapture 카메라 번호, 또는 시험용 동영상 파일 경로")
+    p.add_argument("--no-window", action="store_true",
+                   help="카메라 화면 창을 띄우지 않는다 (SSH 접속, 화면 없는 실행)")
     p.add_argument("--no-camera", action="store_true", help="카메라와 제스처 인식을 끈다")
     p.add_argument("--wav", default=None, help="마이크 대신 WAV 파일을 반복 재생해 분류")
     p.add_argument("--simulate", action="store_true",
                    help="마이크 대신 콘솔 입력(doorbell, fire_alarm ...)으로 소리 이벤트를 만든다")
     p.add_argument("--dry-run", action="store_true", help="Thyme 에 보내지 않고 출력만 한다")
+    p.add_argument("--stats-file", default=os.path.join(HERE, "stats_today.json"),
+                   help="오늘의 소리별 누적 횟수를 저장하는 파일 (날짜가 바뀌면 0부터)")
+    p.add_argument("--reset-stats", action="store_true", help="오늘 누적 횟수를 0으로 시작")
     p.add_argument("--min-print", type=float, default=0.3, help="콘솔에 출력할 최소 점수")
     p.add_argument("-fl", "--flip", action="store_true", help="카메라 영상을 좌우 반전")
     p.add_argument("--emergency-thr", type=float, default=0.4, help="긴급 소리 알림 기준 점수")
     p.add_argument("--normal-thr", type=float, default=0.5, help="중요/생활 소리 알림 기준 점수")
+    p.add_argument("--strong-thr", type=float, default=0.7, help="중요/생활 소리를 한 번에 알리는 점수")
     p.add_argument("--cooldown", type=float, default=10.0, help="같은 소리 재알림 금지 시간(초)")
     p.add_argument("--escalate-after", type=float, default=30.0, help="긴급 알림 미확인 시 단계 상향 간격(초)")
     return p.parse_args()
@@ -204,12 +214,20 @@ def camera_loop(args, logic, lock, state, stop):
     opts = vision.GestureRecognizerOptions(
         base_options=BaseOptions(model_asset_path=args.gesture_model),
         running_mode=vision.RunningMode.VIDEO, num_hands=1)
-    cap = cv2.VideoCapture(args.camera)
+    is_file = not str(args.camera).isdigit()
+    cap = cv2.VideoCapture(args.camera if is_file else int(args.camera))
+    if not cap.isOpened():
+        print(f"[CAM] 카메라/영상 '{args.camera}' 을 열지 못했습니다. --camera 값을 확인하세요.")
+    frame_gap = 1.0 / (cap.get(cv2.CAP_PROP_FPS) or 30.0) if is_file else 0.0
     t0 = time.time()
     with vision.GestureRecognizer.create_from_options(opts) as rec:
         while not stop.is_set():
+            t_frame = time.time()
             ret, frame = cap.read()
             if not ret:
+                if is_file:
+                    print("[CAM] 영상 파일 끝")
+                    break
                 print("[CAM] 프레임을 읽지 못했습니다. --camera 번호를 확인하세요.")
                 time.sleep(0.5)
                 continue
@@ -226,6 +244,10 @@ def camera_loop(args, logic, lock, state, stop):
                     print("[GESTURE] Thumb_Up -> 알림 확인")
                 logic.tick()
 
+            if is_file:  # 영상 파일은 원래 속도로 재생해 1초 유지 조건이 실제와 같게 한다
+                time.sleep(max(0.0, frame_gap - (time.time() - t_frame)))
+            if args.no_window:
+                continue
             draw_overlay(cv2, frame, logic, state)
             cv2.imshow("Sound Home - AIoT device", frame)
             key = cv2.waitKey(1) & 0xFF
@@ -235,7 +257,33 @@ def camera_loop(args, logic, lock, state, stop):
                 with lock:
                     logic.ack()
     cap.release()
-    cv2.destroyAllWindows()
+    if not args.no_window:
+        cv2.destroyAllWindows()
+
+
+# ------------------------------------------------------------------ 오늘 누적 횟수 저장
+def load_counts(path, reset):
+    """같은 날짜에 저장된 누적 횟수가 있으면 불러온다. 프로그램을 다시 켜도 하루 기록이 이어진다."""
+    if reset or not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            saved = json.load(f)
+        if saved.get("date") == time.strftime("%Y-%m-%d"):
+            return saved.get("counts")
+    except (OSError, ValueError) as e:
+        print(f"[STATS] {path} 를 읽지 못해 0부터 셉니다 ({e})")
+    return None
+
+
+def save_counts(path, counts):
+    try:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"date": time.strftime("%Y-%m-%d"), "counts": counts}, f, ensure_ascii=False)
+        os.replace(tmp, path)
+    except OSError as e:
+        print(f"[STATS] 저장 실패: {e}")
 
 
 # ------------------------------------------------------------------ main
@@ -245,8 +293,14 @@ def main():
     tas.connect()
 
     lock = threading.Lock()
-    logic = AlertLogic(emit=tas.send_cin, emergency_thr=args.emergency_thr, normal_thr=args.normal_thr,
-                       cooldown=args.cooldown, escalate_after=args.escalate_after)
+    def emit(cnt, con):
+        tas.send_cin(cnt, con)
+        if cnt == "stats":
+            save_counts(args.stats_file, con["counts"])
+
+    logic = AlertLogic(emit=emit, counts=load_counts(args.stats_file, args.reset_stats), emergency_thr=args.emergency_thr, normal_thr=args.normal_thr,
+                       strong_thr=args.strong_thr, cooldown=args.cooldown,
+                       escalate_after=args.escalate_after)
     logic.start()
 
     stop = threading.Event()

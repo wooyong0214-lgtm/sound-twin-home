@@ -2,6 +2,7 @@
 
 - 긴급: 신뢰도 emergency_thr 이상이 한 번만 나와도 알림
 - 중요/생활: 최근 window 회 분류 중 need 회 이상 신뢰도 normal_thr 이상이면 알림
+  (노크처럼 1초 안에 끝나는 소리를 위해, 한 번이라도 strong_thr 이상이면 바로 알림)
 - 같은 소리는 cooldown 초 동안 다시 알리지 않음
 - 알림 상태: none -> active -> acked
 - 긴급 알림이 escalate_after 초 동안 확인되지 않으면 경보 단계(stage)를 올림 (최대 3)
@@ -25,11 +26,12 @@ def now_str(ts):
 
 
 class AlertLogic:
-    def __init__(self, emit, emergency_thr=0.4, normal_thr=0.5, window=3, need=2,
-                 cooldown=10.0, escalate_after=30.0, ack_hold=1.0):
+    def __init__(self, emit, emergency_thr=0.4, normal_thr=0.5, strong_thr=0.7, window=3, need=2,
+                 cooldown=10.0, escalate_after=30.0, ack_hold=1.0, counts=None):
         self.emit = emit
         self.emergency_thr = emergency_thr
         self.normal_thr = normal_thr
+        self.strong_thr = strong_thr
         self.need = need
         self.cooldown = cooldown
         self.escalate_after = escalate_after
@@ -38,6 +40,8 @@ class AlertLogic:
         self.hist = defaultdict(lambda: deque(maxlen=window))
         self.last_fired = {}
         self.counts = {key: 0 for key in SOUNDS}
+        if counts:  # 오늘 이미 쌓인 횟수에서 이어서 센다
+            self.counts.update({k: int(v) for k, v in counts.items() if k in self.counts})
         self.unacked = 0
         self.active = None          # 현재 알림 (dict) 또는 None
         self.thumb_since = None
@@ -70,7 +74,7 @@ class AlertLogic:
             else:
                 hit = score >= self.normal_thr
                 self.hist[key].append(hit)
-                triggered = sum(self.hist[key]) >= self.need
+                triggered = sum(self.hist[key]) >= self.need or score >= self.strong_thr
 
             if not triggered:
                 continue

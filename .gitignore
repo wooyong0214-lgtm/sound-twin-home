@@ -2,5 +2,7 @@ node_modules/
 __pycache__/
 *.pyc
 venv/
-device/models/
+raspberrypi/device/models/
+raspberrypi/device/stats_today.json*
 minecraft/house_origin.json
+tests/media/

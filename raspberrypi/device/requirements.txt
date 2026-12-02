@@ -1,0 +1,8 @@
+# 라즈베리파이5 (Raspberry Pi OS 64bit) 기준
+# 설치 전에 한 번: sudo apt install -y libportaudio2
+#
+# mediapipe 1.x 는 opencv-contrib-python, numpy, sounddevice 를 함께 설치한다.
+# opencv-python 을 따로 설치하면 cv2 가 두 패키지에 겹쳐 깨질 수 있으므로 넣지 않는다.
+# mediapipe 0.10.14 이하는 numpy 2 와 함께 설치되면 모델을 불러올 때 프로그램이 죽는다(시험에서 확인).
+# 시험한 조합: Python 3.11 / 3.13, mediapipe 1.2.3, numpy 2.4.6, opencv-contrib-python 5.1.0
+mediapipe>=1.2,<2

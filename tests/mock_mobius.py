@@ -3,7 +3,7 @@
 nCube-Thyme 의 AE/컨테이너/cin 생성, Minecraft 프로그램과 freeboard 의 /la 조회만 흉내 낸다.
 실제 시연은 반드시 Mobius 서버와 리소스브라우저로 한다.
 
-  python3 tools/mock_mobius.py --port 7579
+  python3 tests/mock_mobius.py --port 7579
 """
 
 import argparse

@@ -1,5 +1,0 @@
-# 라즈베리파이5 (64bit Raspberry Pi OS) 기준
-mediapipe>=0.10.14
-opencv-python>=4.7.0.72
-numpy
-sounddevice    # 마이크 입력. 설치 전 sudo apt install libportaudio2

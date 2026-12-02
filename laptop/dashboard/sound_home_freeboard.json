@@ -144,7 +144,7 @@
             "size": "big",
             "value": "var c = datasources[\"stats\"][\"m2m:cin\"][\"con\"];\nreturn c.unacked;",
             "sparkline": true,
-            "animate": true,
+            "animate": false,
             "units": "건"
           }
         },

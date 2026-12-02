@@ -14,11 +14,10 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "device"))
-from sound_map import LEVEL_KO, ROOMS, SOUNDS  # noqa: E402  (디바이스와 같은 매핑표를 쓴다)
-
-from house import ROOM_CENTER, FakeMinecraft, House  # noqa: E402
-from mobius_client import MobiusClient  # noqa: E402
+from house import ROOM_CENTER, FakeMinecraft, House
+from mobius_client import MobiusClient
+# sound_map.py 는 raspberrypi/device/sound_map.py 와 같은 내용의 사본이다 (두 파일을 함께 고칠 것)
+from sound_map import LEVEL_KO, ROOMS, SOUNDS
 
 LEVEL_NO = {"emergency": 3, "important": 2, "life": 1}
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "house_origin.json")
@@ -121,7 +120,10 @@ def resolve_origin(args, mc):
     if not args.build and os.path.exists(STATE_FILE):
         with open(STATE_FILE) as f:
             return tuple(json.load(f)["origin"])
-    p = mc.player.getTilePos()
+    try:
+        p = mc.player.getTilePos()
+    except Exception as e:  # 접속한 플레이어가 없으면 RaspberryJuice 가 위치를 돌려주지 못한다
+        sys.exit(f"[TWIN] 플레이어 위치를 읽지 못했습니다({e}). 게임에 접속한 뒤 다시 실행하거나 --origin X Y Z 를 주세요.")
     return (p.x + 3, p.y, p.z + 3)
 
 
