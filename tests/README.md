@@ -6,6 +6,14 @@
 | `make_test_media.py` | 시험용 미디어를 `tests/media/`에 만든다 (제스처 영상, ESC-50 실제 녹음 2개) |
 | `fake_mcpi_server.py` | RaspberryJuice 의 mcpi 통신 규약을 흉내 내는 서버. 실제 Minecraft 가 아니며, 명령 형식과 블록 읽기/쓰기만 확인한다 |
 | `mock_mobius.py` | Mobius 가 없을 때 연결만 확인하는 최소 대역 서버 |
+| `test_map.py` | 맵 파일 검증: 다른 프로그램(anvil-parser, Amulet)으로 다시 읽어 블록을 대조하고, `mc_sound_twin.py`가 맵 좌표에 맞게 동작하는지 확인 |
+
+## 맵 파일 시험
+
+```bash
+pip install -r minecraft/requirements-map.txt mcpi requests amulet-core
+python3 tests/test_map.py
+```
 
 ## 전체 연동 시험
 

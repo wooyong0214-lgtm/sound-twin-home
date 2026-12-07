@@ -27,6 +27,9 @@ ROOM_CENTER = {"entrance": (4, 4), "living": (12, 4), "kitchen": (4, 12), "bedro
 YARD_Z = 19
 PILLAR_MAX = 12
 
+# make_map.py 가 만드는 월드(world_soundhome)의 집 기준점. 기본 평지에서 바닥 높이는 Y=4.
+MAP_ORIGIN = (32, 4, 32)
+
 
 class House:
     def __init__(self, mc, origin):
