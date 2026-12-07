@@ -1,0 +1,6 @@
+{
+  "name": "soundhome-report",
+  "private": true,
+  "description": "샘플 양식으로 논문 보고서 HWP 만들기",
+  "dependencies": { "k-skill-rhwp": "^0.2.0" }
+}

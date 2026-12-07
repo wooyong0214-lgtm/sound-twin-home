@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="common.css"></head><body><div id="d">
+<div class="grp"><h3>AIoT 디바이스 (라즈베리파이5)</h3>
+ <div class="row"><div class="box hw"><b>USB 마이크</b><br><span class="small">16kHz</span></div><div class="ar">→</div><div class="box"><b>Audio Classifier</b><br><span class="small">YAMNet, 0.975초 단위</span></div><div class="ar">→</div><div class="box"><b>소리 판정</b><br><span class="small">등급 · 연속 조건</span></div></div>
+ <div class="row"><div class="box hw"><b>카메라</b></div><div class="ar">→</div><div class="box"><b>Gesture Recognizer</b><br><span class="small">Thumb_Up 1초 = 확인</span></div><div class="ar">→</div><div class="box"><b>알림 상태 관리</b><br><span class="small">none · active · acked</span></div></div>
+ <div class="row"><div class="box" style="width:440px"><b>nCube-Thyme</b> <span class="small">(TAS 3105 로 받은 값을 oneM2M cin 으로 등록)</span></div></div>
+</div>
+<div class="down"><span>↓</span>HTTP POST (oneM2M)</div>
+<div class="grp"><h3>IoT 서버 (노트북)</h3>
+ <div class="row"><div class="box" style="width:250px"><b>Mobius</b><br><span class="small">/Mobius/SoundHome/<br>sound · alert · stats</span></div><div class="ar">→</div><div class="box mon" style="width:150px"><b>리소스브라우저<br>freeboard</b><br><span class="small">실시간 확인</span></div></div>
+</div>
+<div class="down"><span>↓</span>HTTP GET (최신값 /la, 0.5초마다)</div>
+<div class="grp"><h3>Minecraft 디지털 트윈 (Spigot 1.21.8)</h3>
+ <div class="row"><div class="box"><b>mc_sound_twin.py</b><br><span class="small">맵 집 찾기 · 좌표 맞춤</span></div><div class="ar">→</div><div class="box"><b>RaspberryJuice</b><br><span class="small">mcpi 4711</span></div><div class="ar">→</div><div class="box mc"><b>집 모형</b><br><span class="small">방별 표시등 · 경보 단계<br>누적 기둥 · 채팅</span></div></div>
+</div>
+</div></body></html>

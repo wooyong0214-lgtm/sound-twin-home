@@ -7,6 +7,7 @@
 | `fake_mcpi_server.py` | RaspberryJuice 의 mcpi 통신 규약을 흉내 내는 서버. 실제 Minecraft 가 아니며, 명령 형식과 블록 읽기/쓰기만 확인한다 |
 | `mock_mobius.py` | Mobius 가 없을 때 연결만 확인하는 최소 대역 서버 |
 | `test_map.py` | 맵 파일 검증: 1.21.8 월드 파일의 블록, 표지판, 설정을 확인하고, `mc_sound_twin.py`가 RaspberryJuice 의 두 좌표 방식(ABSOLUTE, RELATIVE)에서 맵 좌표에 맞게 동작하는지 확인 |
+| `measure_latency.py` | 알림 반영 지연 측정: 디바이스가 TAS 로 알림을 보낸 순간부터 Minecraft 표시등이 바뀔 때까지 (실행 중인 Mobius 와 맵을 연 서버 필요) |
 
 ## 맵 파일 시험
 
