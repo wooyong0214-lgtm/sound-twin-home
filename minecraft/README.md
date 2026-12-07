@@ -10,61 +10,84 @@ Minecraft 서버가 있는 노트북에서 이 폴더(`minecraft/`)만 있으면
 | `mobius_client.py` | Mobius 최신 cin(`/la`) 조회 |
 | `sound_map.py` | `raspberrypi/device/sound_map.py`의 사본 (두 파일을 함께 고칠 것) |
 | `check_minecraft.py` | 이 환경 점검 스크립트 |
-| `world_soundhome/` | 집 모형이 미리 지어진 Minecraft 1.12.2 맵(월드) 파일. 좌표는 `mc_sound_twin.py`와 맞춰 두었다 |
-| `map_guide.png` | 맵 좌표 안내도 (위에서 본 모습, 방 표시등과 기둥 좌표) |
-| `make_map.py`, `map_guide.py` | 맵 파일과 안내도를 다시 만드는 스크립트 (`requirements-map.txt` 필요) |
+| `world_soundhome/` | 집 모형이 미리 지어진 Minecraft 1.21.8 맵(월드). 실제 1.21.8 서버가 데이터팩으로 지은 것이다 |
+| `datapack/soundhome/` | 맵을 짓는 데이터팩 (`/function soundhome:build`로 집을 처음 상태로 다시 짓기). 맵 안에도 들어 있다 |
+| `map_guide.png` | 맵 좌표 안내도 (게임 화면 좌표, 위에서 본 모습) |
+| `make_datapack.py`, `map_scene.py` | 데이터팩을 다시 만드는 스크립트와 맵 배치 |
+| `map_guide.py`, `mcworld.py` | 맵 파일을 읽어 안내도를 그리는 스크립트 (`requirements-map.txt` 필요) |
 
 ## 준비
 
-- Minecraft Java 서버(Spigot 또는 Paper)와 mcpi 호환 플러그인 RaspberryJuice (기본 포트 4711).
-  수업의 Section 5 실습과 같은 서버를 쓰면 된다.
-- 파이썬 패키지:
+시험한 구성: Paper 1.21.8 (Spigot 1.21.8 과 같은 월드 형식, Spigot 을 바탕으로 만든 서버) + RaspberryJuice 1.12.1, Java 21.
+
+1. `spigot-1.21.8.jar`가 있는 서버 폴더의 `plugins/`에 `raspberryjuice-1.12.1.jar`를 넣는다.
+   1.12 용 플러그인이지만 Spigot 의 옛 플러그인 지원으로 동작한다. 켤 때 나오는
+   `Legacy plugin RaspberryJuice v1.12.1 does not specify an api-version` 경고는 정상이다.
+2. 파이썬 패키지:
 
 ```bash
 pip install -r minecraft/requirements.txt
 ```
 
-## 맵 파일 쓰기 (권장)
+## 맵 파일 쓰기
 
-`world_soundhome/`은 기본 평지 위에 집 모형, 방 이름 표지판, 마당 기둥 이름표, 전망대를 미리 지어 둔 월드다.
-집을 `house.py`와 같은 코드로 지었으므로 `mc_sound_twin.py`가 바꾸는 표시등, 경보 단계, 기둥 좌표가 맵과 정확히 겹친다.
+`world_soundhome/`은 평지 위에 집 모형, 방 이름 표지판, 마당 기둥 이름표, 전망대를 지어 둔 1.21.8 월드다.
+`house.py`와 같은 배치로 지었으므로 `mc_sound_twin.py`가 바꾸는 표시등, 경보 단계, 기둥 자리가 맵과 정확히 겹친다.
 
-1. 서버 폴더(spigot 또는 paper jar 가 있는 곳)에 `world_soundhome` 폴더를 통째로 복사한다.
+1. 서버 폴더에 `world_soundhome` 폴더를 통째로 복사한다.
 2. 서버의 `server.properties`를 고친다.
 
 ```
 level-name=world_soundhome
-gamemode=1
+gamemode=creative
 spawn-protection=0
 ```
 
-3. 서버를 켜고 접속하면 집 북쪽 전망대(40, 15, 22)에서 남쪽의 집을 바라보며 시작한다.
-4. `mc_sound_twin.py`는 `--build` 없이 실행한다. 좌표를 주지 않으면 맵 기준점(32, 4, 32)을 쓴다.
+3. 서버를 켜고 접속하면 집 북쪽 전망대에서 남쪽의 집을 바라보며 시작한다.
+4. `mc_sound_twin.py`를 `--build` 없이 실행한다. 맵의 집을 스스로 찾는다.
 
 ```bash
 cd minecraft
 python3 mc_sound_twin.py --mobius http://127.0.0.1:7579
 ```
 
+맵은 시간이 낮에 멈추고 날씨, 몹 생성, 불 번짐이 꺼진 상태다.
+집이 망가지거나 처음 상태로 돌리고 싶으면 게임 안에서 `/function soundhome:build`, 좌표를 보려면 `/function soundhome:info`.
+
+### 좌표 (게임 화면 F3 의 좌표)
+
 | 위치 | 좌표 |
 | --- | --- |
-| 집 기준점 (북서쪽 모서리 바닥) | (32, 4, 32), 집은 X 32~48, Z 32~48 |
-| 방 표시등 (바닥 3x3 가운데 / 천장) | 현관 (36, 4, 36), 거실 (44, 4, 36), 주방 (36, 4, 44), 침실 (44, 4, 44) / 천장은 Y=8 |
-| 경보 단계 블록 | (40, 10~12, 40) |
-| 마당 기둥 | Z=51, X=32(화재경보)부터 2칸 간격으로 50(물 틀어둠)까지, 높이 Y=4~15 |
-| 스폰 (전망대) | (40, 15, 22) |
+| 집 기준점 (북서쪽 모서리 바닥) | (32, -60, 32), 집은 X 32 ~ 48, Z 32 ~ 48, 유리 지붕 Y=-55 |
+| 방 표시등 (바닥 3x3 가운데) | 현관 (36, -60, 36), 거실 (44, -60, 36), 주방 (36, -60, 44), 침실 (44, -60, 44) / 천장 표시등 Y=-56 |
+| 경보 단계 블록 | (40, -54 ~ -52, 40) |
+| 마당 기둥 | Z=51, X=32(화재경보)부터 2칸 간격으로 50(물 틀어둠)까지, 높이 Y=-60 ~ -49 |
+| 스폰 (전망대) | (40, -49, 22) |
 
-맵은 시간이 낮에 멈추고 날씨와 몹 생성이 꺼진 상태다. 다른 기준점으로 만들려면:
+1.21 평지는 땅 위 첫 칸이 Y=-60 이다.
+
+### RaspberryJuice 좌표 방식
+
+RaspberryJuice 는 `plugins/RaspberryJuice/config.yml`의 `location` 값에 따라 파이썬 좌표를 다르게 받는다.
+
+| 설정 | 파이썬(mcpi) 좌표 | 이 맵의 집 기준점 |
+| --- | --- | --- |
+| `RELATIVE` (기본값) | 월드 스폰(40, -49, 22)을 0, 0, 0 으로 한 좌표 = 화면 좌표 - 스폰 | (-8, -11, 10) |
+| `ABSOLUTE` | 화면 좌표 그대로 | (32, -60, 32) |
+
+`mc_sound_twin.py`와 `check_minecraft.py`는 두 자리를 모두 살펴 맵의 집이 있는 쪽을 골라 쓰므로 설정을 바꾸지 않아도 된다.
+수업의 Section 5 코드처럼 직접 좌표를 적는 코드와 맞추려면 `location: ABSOLUTE`로 바꾸고 서버를 다시 켜면 화면 좌표를 그대로 쓸 수 있다.
+게임 안에서 `/setworldspawn`으로 스폰을 옮기면 RELATIVE 방식의 좌표가 달라지므로 옮기지 않는다.
+
+### 맵을 다른 자리에 만들기
+
+`house.py`의 `MAP_ORIGIN`을 고친 뒤 데이터팩을 다시 만들고, 새 평지 월드의 `datapacks/`에 넣어 `/function soundhome:build`를 실행한다.
 
 ```bash
+python3 minecraft/make_datapack.py
 pip install -r minecraft/requirements-map.txt
-python3 minecraft/make_map.py --origin 64 4 64 --out my_world
-python3 minecraft/map_guide.py --world my_world --out my_world_guide.png
-python3 minecraft/mc_sound_twin.py --origin 64 4 64
+python3 minecraft/map_guide.py --world <월드 폴더>
 ```
-
-맵은 Minecraft 1.12.2 형식이다 (RaspberryJuice 공식 최신판 1.12.1 이 쓰는 버전).
-더 새 버전 서버에 넣으면 서버가 월드를 새 형식으로 바꿔 열지만, 그 경우는 시험하지 않았다.
 
 ## 점검
 
@@ -74,7 +97,7 @@ python3 minecraft/mc_sound_twin.py --origin 64 4 64
 python3 minecraft/check_minecraft.py --mc-host 127.0.0.1 --mobius http://127.0.0.1:7579
 ```
 
-포트 접속, 채팅, 블록 쓰기/읽기(플레이어 머리 위 20칸에 양털을 놓았다가 되돌림), 플레이어 위치, Mobius 조회, 매핑표 사본 일치를 확인한다.
+포트 접속, 채팅, 맵의 집 찾기(좌표 방식 판별), 블록 쓰기/읽기(플레이어 머리 위 20칸에 양털을 놓았다가 되돌림), 플레이어 위치, Mobius 조회, 매핑표 사본 일치를 확인한다.
 
 ## 실행
 
@@ -84,9 +107,9 @@ python3 mc_sound_twin.py --mobius http://127.0.0.1:7579 --build    # 맵 파일 
 ```
 
 - 맵 파일을 쓰지 않을 때는 `--build`로 플레이어 옆에 집을 새로 짓는다. 좌표는 `house_origin.json`에 저장되고, 다음부터는 `--build` 없이 실행한다.
-- 좌표 우선순위: `--origin X Y Z` > `house_origin.json` > (`--build`면 플레이어 옆, 아니면 맵 기준점 32 4 32).
+- 좌표 우선순위: `--origin X Y Z`(mcpi 좌표) > `house_origin.json` > (`--build`면 플레이어 옆, 아니면 맵의 집을 찾아서 사용).
 - 접속한 플레이어가 없으면 위치를 알 수 없어 안내 문구를 내고 끝난다. 게임에 들어간 뒤 실행하거나 `--origin`을 준다.
-- 채팅 한글이 깨지면 `--ascii-chat`(영어 채팅). 서버를 `java -Dfile.encoding=UTF-8 -jar ...`로 켜도 된다.
+- 채팅 한글은 Java 21 서버에서 그대로 나온다 (시험에서 확인). 서버 창(콘솔)에는 `??`로 보일 수 있지만 게임 화면과는 상관없다. 그래도 깨지면 `--ascii-chat`(영어 채팅).
 - `--dry-run`은 Minecraft 없이 동작만 확인한다.
 
 ## 집 모형

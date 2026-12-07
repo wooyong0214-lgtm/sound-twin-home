@@ -27,8 +27,10 @@ ROOM_CENTER = {"entrance": (4, 4), "living": (12, 4), "kitchen": (4, 12), "bedro
 YARD_Z = 19
 PILLAR_MAX = 12
 
-# make_map.py 가 만드는 월드(world_soundhome)의 집 기준점. 기본 평지에서 바닥 높이는 Y=4.
-MAP_ORIGIN = (32, 4, 32)
+# 맵 파일(world_soundhome, Minecraft 1.21.8 평지)의 집 기준점과 스폰. 1.21 평지의 땅 위 첫 칸은 Y=-60.
+# 좌표는 게임 화면(F3)의 절대 좌표다. map_scene.py 와 make_datapack.py 도 이 값을 쓴다.
+MAP_ORIGIN = (32, -60, 32)
+MAP_SPAWN = (MAP_ORIGIN[0] + 8, MAP_ORIGIN[1] + 11, MAP_ORIGIN[2] - 10)
 
 
 class House:
@@ -124,6 +126,34 @@ class House:
         self._fill(x, 0, YARD_Z, x, PILLAR_MAX, YARD_Z, AIR)
         if h > 0:
             self._fill(x, 0, YARD_Z, x, h - 1, YARD_Z, LEVEL_PILLAR.get(level, STONE_BRICK))
+
+
+def map_origin_candidates(origin=None, spawn=None):
+    """맵 집 기준점을 mcpi 좌표로 나타낸 후보.
+
+    RaspberryJuice 는 config.yml 의 location 설정에 따라 좌표를 다르게 받는다.
+      ABSOLUTE : 게임 화면(F3)의 좌표 그대로
+      RELATIVE : 월드 스폰 지점을 (0, 0, 0) 으로 한 좌표 (플러그인 기본값)
+    """
+    origin = origin or MAP_ORIGIN
+    spawn = spawn or MAP_SPAWN
+    return [("ABSOLUTE", tuple(origin)), ("RELATIVE", tuple(o - s for o, s in zip(origin, spawn)))]
+
+
+def locate_map(mc, origin=None, spawn=None):
+    """맵의 집을 찾아 (좌표 방식, mcpi 좌표의 집 기준점) 을 돌려준다. 찾지 못하면 None.
+
+    벽 모서리(석재 벽돌), 바닥(참나무 판자), 지붕 가운데(유리) 세 블록이 모두 맞는 쪽을 고른다.
+    """
+    for mode, (ox, oy, oz) in map_origin_candidates(origin, spawn):
+        try:
+            probe = [mc.getBlockWithData(ox, oy + 1, oz).id, mc.getBlockWithData(ox + 1, oy, oz + 1).id,
+                     mc.getBlockWithData(ox + SIZE // 2, oy + WALL_H + 1, oz + SIZE // 2).id]
+        except Exception:
+            continue
+        if probe == [STONE_BRICK, PLANKS, GLASS]:
+            return mode, (ox, oy, oz)
+    return None
 
 
 class FakeMinecraft:

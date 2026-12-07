@@ -72,6 +72,16 @@ def main():
         mc = Minecraft.create(a.mc_host, a.mc_port)
         check("채팅 보내기", lambda: (mc.postToChat("[Sound Home] check_minecraft.py 점검 중"), "postToChat OK")[1])
 
+        def map_check():
+            from house import MAP_ORIGIN, locate_map
+            found = locate_map(mc)
+            if not found:
+                raise RuntimeError("맵의 집이 보이지 않음 (서버가 world_soundhome 을 열지 않았거나 --build 방식으로 쓰는 중)")
+            mode, origin = found
+            return f"RaspberryJuice 좌표 방식 {mode}, mcpi 좌표의 집 기준점 {origin} (게임 화면 좌표 {MAP_ORIGIN})"
+
+        check("맵(world_soundhome)의 집 찾기", map_check, warn_only=True)
+
         target = {}
 
         def player():

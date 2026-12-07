@@ -13,7 +13,7 @@
                                               |      sound / alert / stats  <-----+
    device/sound_alert.py --TCP 3105--> nCube-Thyme --HTTP--> ^                     |  mcpi (4711)
                                                     리소스브라우저, freeboard       v
-                                                                          Minecraft 서버 + RaspberryJuice
+                                                          Spigot 1.21.8 서버 + RaspberryJuice 1.12.1
                                                                           (집 모형, 방별 표시등, 채팅)
 ```
 
@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | `raspberrypi/` | 라즈베리파이5 | `nCube-Thyme/` (oneM2M 디바이스 AE, TAS 중계), `device/` (소리, 제스처 인식과 알림 판정), `check_pi.py` | [raspberrypi/README.md](raspberrypi/README.md) |
 | `laptop/` | 노트북 | `freeboard/` (대시보드), `dashboard/` (대시보드 설정), `check_laptop.py`. Mobius 서버와 리소스브라우저도 노트북에서 실행 | [laptop/README.md](laptop/README.md) |
-| `minecraft/` | 노트북 (Minecraft 서버가 있는 곳) | `mc_sound_twin.py` (디지털 트윈), `house.py`, `mobius_client.py`, `check_minecraft.py`, 집이 미리 지어진 맵 `world_soundhome/`과 좌표 안내도 `map_guide.png` | [minecraft/README.md](minecraft/README.md) |
+| `minecraft/` | 노트북 (Minecraft 서버가 있는 곳) | `mc_sound_twin.py` (디지털 트윈), `house.py`, `mobius_client.py`, `check_minecraft.py`, 집이 미리 지어진 Minecraft 1.21.8 맵 `world_soundhome/`, 맵 데이터팩, 좌표 안내도 `map_guide.png` | [minecraft/README.md](minecraft/README.md) |
 | `tests/` | 개발 PC | 전체 연동 시험과 시험용 대역 서버. 실제 시연에는 쓰지 않는다 | [tests/README.md](tests/README.md) |
 
 각 폴더는 그 폴더만 해당 기기에 복사해도 동작하도록 나눴다.
@@ -35,7 +35,7 @@
 1. 노트북: Mobius 서버 실행 -> `python3 laptop/check_laptop.py`
 2. 라즈베리파이: `raspberrypi/nCube-Thyme`에서 `node thyme.js` -> `python3 raspberrypi/check_pi.py`
 3. 라즈베리파이: `python3 raspberrypi/device/sound_alert.py`
-4. 노트북: Minecraft 서버에 맵 `minecraft/world_soundhome`을 넣고 접속 -> `python3 minecraft/check_minecraft.py` -> `python3 minecraft/mc_sound_twin.py`
+4. 노트북: Spigot 1.21.8 서버(RaspberryJuice 1.12.1)에 맵 `minecraft/world_soundhome`을 넣고 접속 -> `python3 minecraft/check_minecraft.py` -> `python3 minecraft/mc_sound_twin.py`
 5. 노트북: 리소스브라우저와 `laptop/freeboard/index.html`(대시보드 불러오기)
 
 자세한 설치 방법은 각 폴더의 README를 따른다. 무엇을 어떻게 시험했는지는 [TEST_REPORT.md](TEST_REPORT.md)에 정리했다.

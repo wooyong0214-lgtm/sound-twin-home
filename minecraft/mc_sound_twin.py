@@ -1,7 +1,7 @@
 """Mobius 의 alert / stats 최신값을 읽어 Minecraft 디지털 트윈 하우스에 반영한다 (PC에서 실행).
 
 실행 예)
-  python3 mc_sound_twin.py                             # make_map.py 로 만든 맵(world_soundhome)에서 시작
+  python3 mc_sound_twin.py                             # 맵(world_soundhome)의 집을 찾아서 시작
   python3 mc_sound_twin.py --build                     # 지금 월드의 플레이어 옆에 집을 짓고 시작
   python3 mc_sound_twin.py --origin 100 64 100         # 이미 지은 집 좌표로 시작
   python3 mc_sound_twin.py --dry-run                   # Minecraft 없이 동작 확인
@@ -15,7 +15,7 @@ import os
 import sys
 import time
 
-from house import MAP_ORIGIN, ROOM_CENTER, FakeMinecraft, House
+from house import MAP_ORIGIN, ROOM_CENTER, FakeMinecraft, House, map_origin_candidates, locate_map
 from mobius_client import MobiusClient
 # sound_map.py 는 raspberrypi/device/sound_map.py 와 같은 내용의 사본이다 (두 파일을 함께 고칠 것)
 from sound_map import LEVEL_KO, ROOMS, SOUNDS
@@ -32,7 +32,7 @@ def parse_args():
     p.add_argument("--mc-host", default="127.0.0.1")
     p.add_argument("--mc-port", type=int, default=4711)
     p.add_argument("--origin", type=int, nargs=3, metavar=("X", "Y", "Z"),
-                   help="집 기준점. 없으면 저장된 좌표, --build 면 플레이어 옆, 그 밖에는 맵 기준점(32 4 32)")
+                   help="mcpi 좌표의 집 기준점. 없으면 저장된 좌표, --build 면 플레이어 옆, 그 밖에는 맵에서 찾음")
     p.add_argument("--build", action="store_true", help="시작할 때 집 모형을 새로 짓는다")
     p.add_argument("--interval", type=float, default=0.5, help="Mobius 조회 주기(초)")
     p.add_argument("--ascii-chat", action="store_true", help="채팅을 영어로 보낸다 (한글이 깨질 때)")
@@ -121,9 +121,19 @@ def resolve_origin(args, mc):
     if not args.build and os.path.exists(STATE_FILE):
         with open(STATE_FILE) as f:
             return tuple(json.load(f)["origin"])
-    if not args.build:  # 집을 새로 짓지 않으면 make_map.py 로 만든 맵의 기준점을 쓴다
-        print(f"[TWIN] 저장된 좌표가 없어 맵 파일(world_soundhome)의 기준점 {MAP_ORIGIN} 을 씁니다")
-        return MAP_ORIGIN
+    if not args.build:  # 집을 새로 짓지 않으면 맵 파일(world_soundhome)의 집을 찾는다
+        if args.dry_run:
+            return MAP_ORIGIN
+        found = locate_map(mc)
+        if found:
+            mode, origin = found
+            print(f"[TWIN] 맵의 집을 찾았습니다: RaspberryJuice 좌표 방식 {mode}, mcpi 좌표의 집 기준점 {origin} "
+                  f"(게임 화면 좌표 {MAP_ORIGIN})")
+            return origin
+        cands = ", ".join(f"{m} {o}" for m, o in map_origin_candidates())
+        sys.exit("[TWIN] 맵(world_soundhome)의 집을 찾지 못했습니다 (확인한 위치: " + cands + ").\n"
+                 "       서버가 world_soundhome 맵을 열었는지 확인하거나, --build 로 지금 월드에 집을 짓거나, "
+                 "--origin X Y Z 를 주세요.")
     try:
         p = mc.player.getTilePos()
     except Exception as e:  # 접속한 플레이어가 없으면 RaspberryJuice 가 위치를 돌려주지 못한다
