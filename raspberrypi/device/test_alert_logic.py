@@ -50,6 +50,27 @@ class AlertLogicTest(unittest.TestCase):
         self.assertEqual(self.logic.update_sound([("Fire alarm", 0.45)], now=1), ["fire_alarm"])
         self.assertEqual(self.rec.last("alert")["room"], "all")
 
+    def test_sustained_alarm_fires_fire_alarm(self):
+        # 벨이 계속 울리는 화재경보 실기기 녹음: Alarm 이 0.26~0.8 로 이어짐 (Smoke detector 는 안 나옴)
+        seq = [0.50, 0.33, 0.33, 0.26]
+        for t, s in enumerate(seq[:-1], start=1):
+            self.assertNotIn("fire_alarm",
+                             self.logic.update_sound([("Telephone", 0.6), ("Alarm", s)], now=t))
+        fired = self.logic.update_sound([("Telephone", 0.6), ("Alarm", seq[-1])], now=4)
+        self.assertIn("fire_alarm", fired)
+        a = self.rec.last("alert")
+        self.assertEqual((a["sound"], a["level"], a["room"]), ("fire_alarm", "emergency", "all"))
+
+    def test_brief_alarm_between_doorbells_ignored(self):
+        # 초인종 녹음: 딩동 사이에 Alarm 0.33, 0.50 이 한 번씩 섞여 나옴 -> 화재경보가 아니어야 함
+        seq = [("Doorbell", 0.92), ("Alarm", 0.33), ("Doorbell", 0.94), ("Doorbell", 0.80),
+               ("Alarm", 0.50), ("Doorbell", 0.97), ("Doorbell", 0.98)]
+        fired = []
+        for t, c in enumerate(seq, start=1):
+            fired += self.logic.update_sound([c], now=t)
+        self.assertNotIn("fire_alarm", fired)
+        self.assertIn("doorbell", fired)
+
     def test_low_score_ignored(self):
         for t in range(5):
             self.assertEqual(self.logic.update_sound([("Doorbell", 0.3)], now=t), [])

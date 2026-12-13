@@ -89,6 +89,35 @@ pip install -r minecraft/requirements-map.txt
 python3 minecraft/map_guide.py --world <월드 폴더>
 ```
 
+## 데모 촬영 준비 (Windows 노트북, 2026-12-13 확인)
+
+노트북의 서버 폴더(`minecraft-server/`)는 아래 상태로 맞춰 두었다.
+
+| 항목 | 값 |
+| --- | --- |
+| 서버 | Spigot 1.21.8 (`spigot-1.21.8.jar`), Java 25 |
+| 플러그인 | `plugins/raspberryjuice-1.12.1.jar`, 설정은 기본값(`location: RELATIVE`, 포트 4711) 그대로 |
+| 맵 | `world_soundhome/` (이 저장소의 맵을 복사한 것) |
+| server.properties | `level-name=world_soundhome`, `gamemode=creative`, `force-gamemode=true`, `spawn-protection=0`, `difficulty=peaceful`, `spawn-monsters=false`, `pause-when-empty-seconds=-1` (바꾸기 전 파일은 `server.properties.bak_before_soundhome`) |
+| 실행 | `start_server.bat`을 두 번 눌러 켜고, 끌 때는 그 창에 `stop` |
+
+PowerShell 에서 직접 켤 때는 `-D` 옵션을 따옴표로 감싸야 한다 (감싸지 않으면 PowerShell 이 옵션을 둘로 나눠 `Could not find or load main class .encoding=UTF-8` 오류가 난다).
+
+```powershell
+java -Xms1G -Xmx4G "-Dfile.encoding=UTF-8" -jar spigot-1.21.8.jar nogui
+```
+
+촬영 순서
+
+1. 서버를 켜고 Minecraft 1.21.8 클라이언트에서 멀티플레이 -> 서버 주소 `localhost`로 접속한다. 전망대 (40, -49, 22)에서 남쪽의 집을 바라보며 시작한다.
+2. `python minecraft/check_minecraft.py --mobius http://127.0.0.1:7579`로 플레이어 위치까지 PASS 인지 본다.
+3. `python minecraft/mc_sound_twin.py --mobius http://127.0.0.1:7579`를 켜 둔다.
+4. 화면 구도: 전망대 시점이 기본이다. 방 표시등을 위에서 보이려면 채팅에 `/tp @s 40 -40 30 facing 40 -60 40`, 다시 전망대로 오려면 `/tp @s 40 -49 22 0 20`. `F1`로 손과 아이템 칸을 숨기면 화면이 깔끔하다.
+5. 다시 찍기 전에는 `/function soundhome:build`로 집, 표시등, 마당 기둥을 처음 상태로 되돌린다.
+   서버를 끈 상태라면 서버 폴더의 `world_soundhome`을 지우고 이 저장소의 `minecraft/world_soundhome`을 다시 복사해도 된다.
+
+서버를 켤 때 나오는 `Missing data pack paper`(맵을 Paper 서버로 지어서 남은 기록)와 RaspberryJuice 의 `api-version` 경고는 동작과 상관없다.
+
 ## 점검
 
 게임에 접속한 상태에서 실행한다.

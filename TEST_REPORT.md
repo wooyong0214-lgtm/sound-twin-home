@@ -91,14 +91,72 @@
 
 참고: 바닥 판자 아래 잔디 23칸은 빛을 못 받아 Minecraft 가 흙으로 바꿨다. 게임의 정상 동작이며 시험에서 같은 것으로 본다.
 
+## Spigot 1.21.8 과 Windows (2026-12-13 추가)
+
+데모에 쓸 노트북(Windows 11, Python 3.13.2, Java 25)에서 Spigot 1.21.8(CraftBukkit 4534-Spigot-7c52c66-65f1f11)과 RaspberryJuice 1.12.1 로 시험했다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 맵 `world_soundhome` 열기 | 정상. RaspberryJuice 가 RELATIVE 방식, 포트 4711 로 켜짐 |
+| `minecraft/check_minecraft.py --skip-mobius` (플레이어 미접속) | PASS 6, WARN 1(플레이어 없음), FAIL 0. 좌표 방식 RELATIVE, 집 기준점 (-8, -11, 10) 을 찾음 |
+| `tests/test_map.py --real-mc 127.0.0.1:4711` | 24/24 통과 (에뮬레이터 두 좌표 방식 + 실제 Spigot) |
+| 채팅 한글 | Spigot 서버 기록에 `[현관] 초인종 감지 ...` 그대로 나옴 |
+
+시험 뒤 서버 폴더의 맵은 깨끗한 사본으로 다시 바꿔 두었다 (시험이 마당 기둥을 남기기 때문).
+
+Windows 에서 발견해 고친 문제
+
+| 문제 | 조치 |
+| --- | --- |
+| `tests/fake_mcpi_server.py`가 클라이언트 연결이 끊길 때마다 `ConnectionResetError` 기록을 찍음 (Windows 는 끊긴 연결을 EOF 대신 예외로 알림). 시험 결과에는 영향 없음 | 해당 예외를 조용히 넘기도록 수정 |
+| PowerShell 에서 `java -Dfile.encoding=UTF-8 ...`로 서버를 켜면 옵션이 쪼개져 실행 실패 | 서버 폴더에 `start_server.bat`을 두고, 안내에 따옴표로 감싼 명령을 적음 |
+
+## 라즈베리파이5 실기기 (2026-12-13 추가)
+
+Raspberry Pi 5 Model B (8GB, Raspberry Pi OS Trixie = Debian 13, aarch64, Python 3.13.5, Node.js 24.21.0) 에 노트북에서 SSH(Tailscale)로 설치하고 점검했다. 방법은 [remote/README.md](remote/README.md).
+
+| 시험 | 결과 |
+| --- | --- |
+| `remote/pi_setup.sh` (패키지, npm install, venv, 모델) | 정상. mediapipe 1.4.0, numpy 2.5.5, opencv 5.1.0 이 설치됨 (시험했던 1.2.3 보다 새 버전, `requirements.txt` 범위 안) |
+| 판정 로직 단위 시험 | 12/12 통과 |
+| `raspberrypi/check_pi.py` | PASS 5 (파이썬, 패키지, 모델 로드와 추론, PortAudio, conf.js). 마이크, 카메라는 연결하지 않아 FAIL, Mobius 는 노트북에서 켜지 않아 FAIL, Thyme 미실행 WARN |
+
+수업용 Mobius 2.4.36(노트북 Windows, MySQL 8.0) 과 실기기 연동
+
+| 시험 | 결과 |
+| --- | --- |
+| 파이 -> 노트북 Mobius (Tailscale 100.x, 와이파이 172.16.11.x 두 경로) | 둘 다 CSEBase 응답. 노트북 방화벽의 기존 개인 네트워크 규칙으로 충분했음 |
+| 파이에서 nCube-Thyme 실행 | AE `SoundHome`, 컨테이너 `sound, alert, stats` 생성, TAS 3105 대기 |
+| `raspberrypi/check_pi.py --skip-camera --skip-mic` | PASS 6, FAIL 0 |
+| `laptop/check_laptop.py` (Mobius 2.4.36) | PASS 7, FAIL 0 (CORS preflight 포함) |
+| 파이 `sound_alert.py --simulate` 로 초인종 -> 확인 | Mobius `alert` cin 저장(한글 포함), Spigot 맵의 현관 표시등 노랑과 초인종 기둥 금 블록 -> 확인 뒤 소등 |
+
+| 실제 USB 웹캠(Microdia 0c45:64ab) + 엄지 척 | 초인종 알림 중 카메라 앞 엄지 척 -> `[GESTURE] Thumb_Up -> 알림 확인`, Mobius `acked`, Minecraft 현관 소등 |
+| `check_pi.py` 전체 (마이크 G733 헤드셋, 웹캠 연결) | PASS 9, FAIL 0 (마이크 녹음 크기가 매우 작다는 안내) |
+| 실제 마이크 소리 분류 | 헤드셋 마이크가 말소리(Speech 0.94), 타자 소리는 잡지만 방 안의 노크 소리는 분류되지 않음. 헤드셋 마이크는 입 가까운 소리용이라 소리가 작게 들어옴 |
+| 휴대폰으로 튼 초인종 영상 (마이크 앞, `remote/sound_probe.py`로 0.5초 단위 분석) | Doorbell 최고 0.98, Ding-dong 0.96. 같은 녹음을 `sound_alert.py --wav --dry-run`에 넣으면 초인종 알림 1건. 처음 시험에서는 멀리서 틀어 Telephone bell ringing 0.80 으로 잡혀 전화벨 알림이 났음 |
+| 휴대폰으로 튼 화재경보 영상 (벨이 계속 울리는 형태) | Smoke detector, Fire alarm 클래스는 한 번도 나오지 않음. Telephone 최고 0.94, Ringtone 0.85, Alarm 0.80 으로 분류되어 화재경보 알림이 나지 않음 |
+| 조치 뒤 같은 녹음 재생 (`Alarm`을 이어질 때만 화재경보로 인정, 분류 결과 상위 10개 사용) | 초인종 구간: 초인종 알림만 (Alarm 이 섞여도 화재경보 없음). 화재경보 구간: 긴급 화재경보 알림. 전화벨 오알림 없음. 단위 시험 14개(2개 추가) 통과 |
+| 같은 벨형 화재경보를 실제 마이크로 10초 | 첫 울림만 Telephone 0.97, Alarm 0.89 로 잡혀 전화벨 알림. 이후 Alarm 은 0.33, 0.41 로 띄엄띄엄 나와 화재경보 조건 미달 |
+| 삑소리형 연기 감지기 영상을 실제 마이크로 10초 | Whale vocalization 0.80, Music 0.67, Flute, Cat 으로 분류. Smoke detector 는 나오지 않음 (Alarm 최고 0.15) |
+
+| 리소스브라우저 (resBrowser-desktop, `/Mobius/SoundHome`) | AE 아래 alert, sound, stats 컨테이너와 구독이 트리로 보이고, 새 cin 이 오면 실시간으로 바뀜. 처음에는 sound, stats 갱신을 놓치는 경우가 있어, TAS 전송 사이에 0.15초 간격을 넣은 뒤 연속 두 번 세 곳 모두 갱신 확인 |
+| 데모 모드 `--inject` (실제 마이크 + 화재경보 시뮬레이션) | `send device fire_alarm` -> 긴급 알림, 방 빨강 깜빡임, 지붕 1단계 -> 30초 뒤 Mobius stage 2, 지붕 레드스톤 2칸, 채팅 `!! 2단계 경보` -> 확인 처리 |
+
+헤드셋(G733) 마이크는 사람 목소리용이라 일정한 전자음이 약하게 또는 다르게 들어오는 것으로 추정한다. 생활 소리 인식에는 무지향성 USB 마이크가 맞다.
+
+시험 뒤 `--reset-stats`로 오늘 누적 횟수를 0 으로 돌려 맵 기둥도 비웠다.
+
+발견해 고친 문제: 파이의 Node.js 가 NodeSource 판이면 데비안 `npm` 패키지와 충돌하므로 `pi_setup.sh`는 node 가 없을 때만 `nodejs npm`을 설치한다.
+
 ## 시험하지 못한 것
 
-- Spigot 1.21.8 자체: 같은 1.21.8 인 Paper(Spigot 을 바탕으로 만든 서버, 월드 형식과 옛 플러그인 지원 방식이 같음)로 시험했다.
-  Spigot 은 BuildTools 로 직접 빌드해야 해서 이 환경에서는 띄우지 않았다. Spigot 에서는 `minecraft/check_minecraft.py`로 먼저 확인한다.
+- Spigot 1.21.8 에 Minecraft 클라이언트로 접속한 상태: 플레이어가 필요한 점검(플레이어 위치)과 게임 화면은 데모 촬영 때 확인한다.
 - 게임 화면: 클라이언트로 접속해 눈으로 보지는 못했다. 블록은 RaspberryJuice 와 월드 파일로 읽어 확인했고, 채팅은 서버 기록으로 확인했다.
-- 라즈베리파이 실기기: ARM 보드, USB 마이크, 카메라로는 돌려 보지 못했다. 같은 파이썬과 mediapipe 버전을 x86 에서 시험했고,
+- 라즈베리파이 실기기의 마이크와 카메라: 보드와 소프트웨어는 위 표처럼 확인했고, USB 마이크와 카메라는 아직 연결해 시험하지 못했다. 아래는 실기기 시험 전에 적은 내용이다.
+  ARM 보드, USB 마이크, 카메라로는 돌려 보지 못했다. 같은 파이썬과 mediapipe 버전을 x86 에서 시험했고,
   mediapipe 1.2.3 에 라즈베리파이용(manylinux_2_28_aarch64) 패키지가 있는 것은 확인했다. 실기기에서는 `raspberrypi/check_pi.py`로 확인한다.
-- Windows 노트북: 노트북과 Minecraft 쪽 코드는 파이썬 표준 기능과 mcpi, requests 만 쓰지만 Windows 에서 실행해 보지는 않았다.
-- 수업에서 쓰는 Mobius 버전과 리소스브라우저: Mobius 3.1.3 으로 시험했다. 이전 2.x 버전과 리소스브라우저는 시험하지 않았다.
+- Windows 노트북: Minecraft 쪽은 위 표처럼 확인했다. `laptop/check_laptop.py`와 이 노트북의 Mobius 2.4.36 은 아직 돌려 보지 않았다.
+- 리소스브라우저: 수업용 Mobius 2.4.36 연동은 위 표처럼 확인했고, 리소스브라우저 화면은 아직 띄워 보지 않았다.
   시험용 DB 는 MariaDB 라서 Mobius 의 MySQL 8 전용 정렬 규칙(utf8mb4_0900_ai_ci) 3곳을 MariaDB 용으로 바꿔 넣었다 (시험 환경에만 해당).
 - `device/facial_recognition_original.py`: 비교용 원본이라 실행하지 않았다.

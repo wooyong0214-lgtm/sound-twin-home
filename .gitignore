@@ -7,3 +7,6 @@ raspberrypi/device/stats_today.json*
 minecraft/house_origin.json
 tests/media/
 report/node_modules/
+report/build/
+demo_video/work/
+demo_video/*.mp4

@@ -9,7 +9,7 @@ const C = require("./content.js");
 
 const HERE = __dirname;
 const IN = path.join(HERE, "template_sample.hwp");
-const OUT = path.join(HERE, "소리알림_디지털트윈_논문보고서.hwp");
+const OUT = process.argv[2] || path.join(HERE, "build", "report.hwpx");
 
 // 샘플 양식의 문단 번호 (template_sample.hwp 기준)
 const T = { BODY: 23, EMPTY: 22, H1: 49, H2: 51, FIG: [38, 41], TBL: [147, 150], EQ: 33,
@@ -82,7 +82,11 @@ function pngSize(buf) {
     ok(d.splitParagraph(0, last, len(last)), "split ref");
     nRef++;
   }
-  for (let i = 0; i < C.references.length; i++) setText(T.REF0 + i, C.references[i]);
+  for (let i = 0; i < C.references.length; i++) {
+    setText(T.REF0 + i, C.references[i]);
+    // 나눠서 만든 참고문헌 문단은 양쪽 정렬이라 긴 주소 앞줄의 글자 사이가 벌어지므로 왼쪽 정렬로 맞춘다
+    ok(d.applyParaFormat(0, T.REF0 + i, JSON.stringify({ alignment: "left" })), "ref align");
+  }
   ok(d.applyCharFormat(0, T.REFS_HEAD, 0, len(T.REFS_HEAD), BLACK), "refs head");
 
   // 홀수 쪽 머리말 = 논문 제목
@@ -201,6 +205,6 @@ function pngSize(buf) {
     ok(d.insertText(0, p, len(p), "x"), "touch " + p);
     ok(d.deleteText(0, p, len(p) - 1, 1), "untouch " + p);
   }
-  fs.writeFileSync(OUT, Buffer.from(d.exportHwp()));
+  fs.writeFileSync(OUT, Buffer.from(/\.hwpx$/i.test(OUT) ? d.exportHwpx() : d.exportHwp()));
   console.log("saved", OUT, "pages", d.pageCount(), "figures", nFig, "tables", nTbl);
 })().catch((e) => { console.error(e); process.exit(1); });

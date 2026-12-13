@@ -52,6 +52,8 @@ def parse_args():
     p.add_argument("--wav", default=None, help="마이크 대신 WAV 파일을 반복 재생해 분류")
     p.add_argument("--simulate", action="store_true",
                    help="마이크 대신 콘솔 입력(doorbell, fire_alarm ...)으로 소리 이벤트를 만든다")
+    p.add_argument("--inject", action="store_true",
+                   help="마이크 인식은 그대로 두고 콘솔 입력으로도 소리 이벤트를 넣는다 (시연에서 화재경보 시뮬레이션)")
     p.add_argument("--dry-run", action="store_true", help="Thyme 에 보내지 않고 출력만 한다")
     p.add_argument("--stats-file", default=os.path.join(HERE, "stats_today.json"),
                    help="오늘의 소리별 누적 횟수를 저장하는 파일 (날짜가 바뀌면 0부터)")
@@ -63,6 +65,10 @@ def parse_args():
     p.add_argument("--strong-thr", type=float, default=0.7, help="중요/생활 소리를 한 번에 알리는 점수")
     p.add_argument("--cooldown", type=float, default=10.0, help="같은 소리 재알림 금지 시간(초)")
     p.add_argument("--escalate-after", type=float, default=30.0, help="긴급 알림 미확인 시 단계 상향 간격(초)")
+    p.add_argument("--sustain-thr", type=float, default=0.25,
+                   help="화재경보로 보는 Alarm 클래스의 기준 점수 (이어질 때만 인정)")
+    p.add_argument("--sustain-need", type=int, default=4,
+                   help="최근 5회 분류 중 Alarm 이 기준 점수 이상이어야 하는 횟수")
     return p.parse_args()
 
 
@@ -114,7 +120,7 @@ def audio_worker(args, logic, lock, state, stop):
     opts = audio.AudioClassifierOptions(
         base_options=BaseOptions(model_asset_path=args.audio_model),
         running_mode=audio.RunningMode.AUDIO_CLIPS,
-        max_results=5, score_threshold=0.1)
+        max_results=10, score_threshold=0.1)  # Alarm 이 Telephone, Ringtone 뒤에 밀려도 판정에 들어가도록
     q = queue.Queue(maxsize=8)
     src = wav_blocks if args.wav else mic_blocks
     src_arg = args.wav if args.wav else args.mic_device
@@ -159,6 +165,7 @@ def simulate_worker(logic, lock, stop):
         if line not in first_class:
             print(f"[SIM] 알 수 없는 입력: {line}")
             continue
+        print(f"[SIM] {line} 시뮬레이션 입력 (마이크로 들은 소리가 아님)", flush=True)
         for _ in range(3):
             with lock:
                 logic.update_sound([(first_class[line], 0.9)])
@@ -300,7 +307,8 @@ def main():
 
     logic = AlertLogic(emit=emit, counts=load_counts(args.stats_file, args.reset_stats), emergency_thr=args.emergency_thr, normal_thr=args.normal_thr,
                        strong_thr=args.strong_thr, cooldown=args.cooldown,
-                       escalate_after=args.escalate_after)
+                       escalate_after=args.escalate_after,
+                       sustain_thr=args.sustain_thr, sustain_need=args.sustain_need)
     logic.start()
 
     stop = threading.Event()
@@ -310,7 +318,9 @@ def main():
         threading.Thread(target=simulate_worker, args=(logic, lock, stop), daemon=True).start()
     else:
         threading.Thread(target=audio_worker, args=(args, logic, lock, state, stop), daemon=True).start()
-        if args.no_camera:
+        if args.inject:
+            threading.Thread(target=simulate_worker, args=(logic, lock, stop), daemon=True).start()
+        elif args.no_camera:
             threading.Thread(target=console_worker, args=(logic, lock, stop), daemon=True).start()
 
     try:

@@ -3,6 +3,8 @@
 - 긴급: 신뢰도 emergency_thr 이상이 한 번만 나와도 알림
 - 중요/생활: 최근 window 회 분류 중 need 회 이상 신뢰도 normal_thr 이상이면 알림
   (노크처럼 1초 안에 끝나는 소리를 위해, 한 번이라도 strong_thr 이상이면 바로 알림)
+- 매핑표의 sustained_classes(화재경보의 Alarm)는 최근 sustain_window 회 중 sustain_need 회 이상
+  sustain_thr 이상일 때만 알림 (초인종, 전화벨에 잠깐 섞여 나오는 Alarm 을 거르기 위함)
 - 같은 소리는 cooldown 초 동안 다시 알리지 않음
 - 알림 상태: none -> active -> acked
 - 긴급 알림이 escalate_after 초 동안 확인되지 않으면 경보 단계(stage)를 올림 (최대 3)
@@ -16,7 +18,7 @@ import time
 from collections import defaultdict, deque
 
 from sound_map import (CLASS_TO_KEY, EMERGENCY, LEVEL_KO, LEVEL_NAME, ROOMS,
-                       SOUNDS)
+                       SOUNDS, SUSTAINED_TO_KEY)
 
 MAX_STAGE = 3
 
@@ -27,8 +29,12 @@ def now_str(ts):
 
 class AlertLogic:
     def __init__(self, emit, emergency_thr=0.4, normal_thr=0.5, strong_thr=0.7, window=3, need=2,
-                 cooldown=10.0, escalate_after=30.0, ack_hold=1.0, counts=None):
+                 cooldown=10.0, escalate_after=30.0, ack_hold=1.0, counts=None,
+                 sustain_thr=0.25, sustain_window=5, sustain_need=4):
         self.emit = emit
+        self.sustain_thr = sustain_thr
+        self.sustain_need = sustain_need
+        self.sust_hist = defaultdict(lambda: deque(maxlen=sustain_window))
         self.emergency_thr = emergency_thr
         self.normal_thr = normal_thr
         self.strong_thr = strong_thr
@@ -64,13 +70,25 @@ class AlertLogic:
             key = CLASS_TO_KEY.get(name)
             if key is not None and score > best.get(key, 0.0):
                 best[key] = score
+        sust = {}  # 소리 key -> 이어져야 인정하는 클래스의 이번 최고 점수
+        for name, score in categories:
+            key = SUSTAINED_TO_KEY.get(name)
+            if key is not None and score > sust.get(key, 0.0):
+                sust[key] = score
 
         fired = []
         for key, info in SOUNDS.items():
             score = best.get(key, 0.0)
+            sustained = False
+            if info.get("sustained_classes"):
+                s = sust.get(key, 0.0)
+                self.sust_hist[key].append(s >= self.sustain_thr)
+                if sum(self.sust_hist[key]) >= self.sustain_need:
+                    sustained = True
+                    score = max(score, s)
             if info["level"] == EMERGENCY:
                 hit = score >= self.emergency_thr
-                triggered = hit
+                triggered = hit or sustained
             else:
                 hit = score >= self.normal_thr
                 self.hist[key].append(hit)
@@ -82,6 +100,7 @@ class AlertLogic:
                 continue
             self.last_fired[key] = now
             self.hist[key].clear()
+            self.sust_hist[key].clear()
             self._fire(key, score, now)
             fired.append(key)
         return fired

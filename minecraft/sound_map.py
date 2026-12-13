@@ -25,6 +25,9 @@ SOUNDS = {
     "fire_alarm": {
         "ko": "화재경보", "en": "FIRE ALARM", "level": EMERGENCY, "room": "all",
         "classes": ["Smoke detector, smoke alarm", "Fire alarm"],
+        # 벨이 계속 울리는 화재경보는 YAMNet 이 Alarm, Telephone, Ringtone 으로 분류한다 (실기기 녹음 확인).
+        # Alarm 은 초인종 사이, 전화벨에서도 잠깐씩 나오므로 여러 번 이어질 때만 화재경보로 본다.
+        "sustained_classes": ["Alarm"],
     },
     "glass_break": {
         "ko": "유리 깨짐", "en": "GLASS BREAK", "level": EMERGENCY, "room": "living",
@@ -66,3 +69,6 @@ SOUNDS = {
 
 # YAMNet 클래스 이름 -> 소리 key
 CLASS_TO_KEY = {c: key for key, info in SOUNDS.items() for c in info["classes"]}
+
+# 이어질 때만 인정하는 YAMNet 클래스 이름 -> 소리 key
+SUSTAINED_TO_KEY = {c: key for key, info in SOUNDS.items() for c in info.get("sustained_classes", [])}

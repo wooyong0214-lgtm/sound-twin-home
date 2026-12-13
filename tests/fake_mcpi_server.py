@@ -98,6 +98,12 @@ def load_world(path, x0, x1, y0, y1, z0, z1):
 
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
+        try:
+            self._serve()
+        except (ConnectionResetError, ConnectionAbortedError):
+            pass        # Windows 는 클라이언트가 끊으면 EOF 대신 이 예외를 낸다
+
+    def _serve(self):
         for raw in self.rfile:
             line = raw.decode("utf-8", errors="replace").rstrip("\n")
             if "(" not in line or not line.endswith(")"):

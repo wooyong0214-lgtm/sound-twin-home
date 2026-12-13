@@ -12,10 +12,13 @@ import time
 
 
 class TasClient:
-    def __init__(self, host="127.0.0.1", port=3105, dry_run=False):
+    def __init__(self, host="127.0.0.1", port=3105, dry_run=False, gap=0.15):
         self.host = host
         self.port = port
         self.dry_run = dry_run
+        # 한 소리에 sound, alert, stats 를 연달아 보내면 리소스브라우저가 그중 하나의 알림(notification)을
+        # 놓치는 것을 실기기에서 확인해, 보낸 뒤 잠깐 쉰다.
+        self.gap = gap
         self.sock = None
         self.lock = threading.Lock()
 
@@ -45,6 +48,8 @@ class TasClient:
                         self.connect()
                     self.sock.sendall(msg.encode("utf-8"))
                     print(f"send {msg} to {con_name}")
+                    if self.gap:
+                        time.sleep(self.gap)
                     return
                 except OSError as e:
                     print(f"[TAS] send failed ({e}), reconnecting")
