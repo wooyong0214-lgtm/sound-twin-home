@@ -17,4 +17,4 @@ npm install
 node build_report.js
 ```
 
-제출 전에 채울 곳: 저자 이름(`content.js`의 `authors`), 데모 유튜브 링크(`youtube`), 소스코드 깃허브 링크(`github`).
+제출 전에 채울 곳: 저자 이름(`content.js`의 `authors`), 데모 유튜브 링크(`youtube`).

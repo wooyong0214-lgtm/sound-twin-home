@@ -165,5 +165,5 @@ module.exports = {
     "[11] K. J. Piczak, “ESC: Dataset for Environmental Sound Classification”, Proc. ACM Multimedia, pp. 1015-1018, 2015",
   ],
   youtube: "(데모 영상 업로드 후 입력) https://youtu.be/",
-  github: "(저장소 공개 후 입력) https://github.com/",
+  github: "https://github.com/wooyong0214-lgtm/sound-twin-home",
 };
